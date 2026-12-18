@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ESP32 serves plain HTTP on a private access point (no TLS available).
+     Cleartext is permitted because the IP is user-configurable; the app only
+     ever talks to the address the user enters. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

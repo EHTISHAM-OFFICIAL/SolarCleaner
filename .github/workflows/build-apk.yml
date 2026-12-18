@@ -1,0 +1,28 @@
+name: Build debug APK
+
+# Free cloud build (GitHub Actions) for people without Android Studio.
+# Upload this project to a GitHub repository; the APK appears under the run's "Artifacts".
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: Unit tests
+        run: gradle testDebugUnitTest
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solar-cleaner-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
