@@ -68,7 +68,7 @@ fun ControlDock(
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             Column(
-                Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 snapshot.feedback?.let { FeedbackBanner(it, onDismiss = onDismissFeedback) }

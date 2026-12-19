@@ -70,3 +70,9 @@ safe (you need the same one for every future update).
 - Flat label/value rows with dividers instead of a card around every line; History is a flat grouped list.
 - Same dark navy / cyan / green tokens as the web control panel (`ui/theme/Color.kt`).
 - Logic, database, networking and safety rules are unchanged.
+
+## 1.2.0 cleaner dashboard
+
+- The hero now carries all machine state: status, live diagram (limit-switch name and state under each end stop), Motor / Pump / Updated stats. The separate Limit switches card is gone.
+- Water pump is one On/Off switch. Its highlight shows what the ESP32 reports, never what was just tapped; a spinner shows while a command awaits confirmation.
+- Dashboard is four blocks: hero, pump, machine information, recent activity. Tighter dock and a flatter diagram.

@@ -323,22 +323,18 @@ fun MachineSchematic(
     Canvas(
         modifier
             .fillMaxWidth()
-            .aspectRatio(600f / 236f)
+            .aspectRatio(600f / 170f)
             .alpha(if (live) 1f else 0.4f),
     ) {
         val s = size.width / 600f
         // panel body with cell grid
-        drawRoundRect(body, Offset(22f * s, 10f * s), Size(556f * s, 164f * s), CornerRadius(12f * s))
-        var gx = 22f + 56f
+        drawRoundRect(body, Offset(22f * s, 6f * s), Size(556f * s, 112f * s), CornerRadius(12f * s))
+        var gx = 22f + 112f
         while (gx < 578f) {
-            drawLine(cells, Offset(gx * s, 10f * s), Offset(gx * s, 174f * s), 1.5f * s)
-            gx += 56f
+            drawLine(cells, Offset(gx * s, 6f * s), Offset(gx * s, 118f * s), 1.5f * s)
+            gx += 112f
         }
-        var gy = 10f + 52f
-        while (gy < 174f) {
-            drawLine(cells, Offset(22f * s, gy * s), Offset(578f * s, gy * s), 1.5f * s)
-            gy += 52f
-        }
+        drawLine(cells, Offset(22f * s, 62f * s), Offset(578f * s, 62f * s), 1.5f * s)
         // water droplets (pump on)
         if (live && pumpOn) {
             val xs = floatArrayOf(110f, 190f, 270f, 350f, 430f, 500f)
@@ -350,20 +346,20 @@ fun MachineSchematic(
                     p > 0.85f -> (1f - p) / 0.15f
                     else -> 1f
                 }
-                drawCircle(water.copy(alpha = 0.9f * a), 5.5f * s, Offset(xs[i] * s, (24f + 125f * p) * s))
+                drawCircle(water.copy(alpha = 0.9f * a), 5.5f * s, Offset(xs[i] * s, (16f + 94f * p) * s))
             }
         }
         // lead screw with threads
-        drawRoundRect(line, Offset(48f * s, 196f * s), Size(504f * s, 14f * s), CornerRadius(7f * s))
+        drawRoundRect(line, Offset(48f * s, 138f * s), Size(504f * s, 14f * s), CornerRadius(7f * s))
         val clip = Path().apply {
-            addRoundRect(RoundRect(48f * s, 196f * s, 552f * s, 210f * s, 7f * s, 7f * s))
+            addRoundRect(RoundRect(48f * s, 138f * s, 552f * s, 152f * s, 7f * s, 7f * s))
         }
         clipPath(clip) {
             val shift = if (live && motorRunning) thread else 0f
             var x = 34f
             while (x < 566f) {
                 val x0 = (x + shift) * s
-                drawLine(faint, Offset(x0, 212f * s), Offset(x0 + 14f * s, 194f * s), 2.2f * s)
+                drawLine(faint, Offset(x0, 154f * s), Offset(x0 + 14f * s, 136f * s), 2.2f * s)
                 x += 14f
             }
         }
@@ -371,9 +367,9 @@ fun MachineSchematic(
         val stops = listOf(20f to leftActive, 558f to rightActive)
         for ((x, active) in stops) {
             val lit = live && active
-            drawRoundRect(if (lit) amber else line, Offset(x * s, 184f * s), Size(22f * s, 38f * s), CornerRadius(6f * s))
+            drawRoundRect(if (lit) amber else line, Offset(x * s, 126f * s), Size(22f * s, 38f * s), CornerRadius(6f * s))
             drawRoundRect(
-                if (lit) amber else faint, Offset(x * s, 184f * s), Size(22f * s, 38f * s), CornerRadius(6f * s),
+                if (lit) amber else faint, Offset(x * s, 126f * s), Size(22f * s, 38f * s), CornerRadius(6f * s),
                 style = Stroke(width = 1.5f * s),
             )
         }

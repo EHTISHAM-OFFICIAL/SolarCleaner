@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,14 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,7 +36,6 @@ import com.solarcleaner.app.domain.Command
 import com.solarcleaner.app.domain.EventType
 import com.solarcleaner.app.domain.Freshness
 import com.solarcleaner.app.domain.LinkState
-import com.solarcleaner.app.ui.components.CommandButton
 import com.solarcleaner.app.ui.components.InfoRow
 import com.solarcleaner.app.ui.components.LimitLabels
 import com.solarcleaner.app.ui.components.LogoMark
@@ -43,6 +43,7 @@ import com.solarcleaner.app.ui.components.MachineSchematic
 import com.solarcleaner.app.ui.components.NoticeCard
 import com.solarcleaner.app.ui.components.RowDivider
 import com.solarcleaner.app.ui.components.ScreenHeader
+import com.solarcleaner.app.ui.components.SegmentedSwitch
 import com.solarcleaner.app.ui.components.SolarCard
 import com.solarcleaner.app.ui.components.StatusChip
 import com.solarcleaner.app.ui.components.StatusDot
@@ -53,6 +54,11 @@ import com.solarcleaner.app.ui.theme.SolarShapes
 import com.solarcleaner.app.ui.theme.Spacing
 import com.solarcleaner.app.ui.viewmodel.MachineViewModel
 
+/**
+ * Dashboard order: header, machine hero (state, live diagram, limit switches, motor, pump,
+ * last update), water pump switch, machine information, recent activity.
+ * Start and Stop are pinned in the dock below (see ControlDock), not repeated here.
+ */
 @Composable
 fun DashboardScreen(
     vm: MachineViewModel,
@@ -71,21 +77,15 @@ fun DashboardScreen(
 
     val motorRunning = view.trusted && status != null && !status.motor.equals("stopped", ignoreCase = true)
     val pumpOn = view.trusted && status?.pump == true
-    val subline = when {
-        view.trusted && last != null ->
-            "Motor ${view.motorLabel.lowercase()}, pump ${view.pumpLabel.lowercase()}. Updated ${formatAgo(last, now)}."
-        last != null -> "No live data. Last update ${formatAgo(last, now)}."
-        else -> "Waiting for the ESP32."
-    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ScreenHeader(
             title = "Solar Cleaner",
-            leading = { LogoMark(36.dp) },
+            leading = { LogoMark(32.dp) },
             trailing = {
                 IconButton(onClick = onOpenSettings) {
                     Icon(Icons.Filled.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -97,7 +97,7 @@ fun DashboardScreen(
             NoticeCard(it, if (snap.link == LinkState.OFFLINE) SolarColors.Danger else SolarColors.Warning)
         }
 
-        // Hero: the one big, memorable element. Everything on it is real telemetry.
+        // Hero: the one big element. Everything on it is real ESP32 telemetry.
         SolarCard(shape = SolarShapes.Hero, accent = view.machineColor.takeIf { view.trusted }) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -110,15 +110,12 @@ fun DashboardScreen(
                     StatusChip(view.linkLabel, view.linkColor, pulse = view.freshness == Freshness.LIVE)
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    view.machineLabel,
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 52.sp, lineHeight = 56.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = view.machineColor,
-                )
-                Text(subline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(
+                view.machineLabel,
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp),
+                fontWeight = FontWeight.Bold,
+                color = view.machineColor,
+            )
             Box(contentAlignment = Alignment.Center) {
                 MachineSchematic(
                     live = view.trusted,
@@ -136,41 +133,52 @@ fun DashboardScreen(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(LimitLabels.FIRST.replace(" switch", ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(LimitLabels.SECOND.replace(" switch", ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LimitCaption(LimitLabels.FIRST, status?.leftLimit, view.trusted, Alignment.Start)
+                LimitCaption(LimitLabels.SECOND, status?.rightLimit, view.trusted, Alignment.End)
             }
-        }
-
-        // Pump
-        SolarCard(title = "Water pump", trailing = { StatusChip(view.pumpLabel, view.pumpColor) }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                CommandButton(
-                    "Pump on", Icons.Filled.WaterDrop, SolarColors.Cyan,
-                    onClick = { vm.send(Command.PUMP_ON) },
-                    modifier = Modifier.weight(1f),
-                    enabled = view.canIssueCommands,
-                    pending = Command.PUMP_ON in snap.pending,
-                )
-                CommandButton(
-                    "Pump off", Icons.Filled.Opacity, MaterialTheme.colorScheme.surfaceVariant,
-                    onClick = { vm.send(Command.PUMP_OFF) },
-                    modifier = Modifier.weight(1f),
-                    enabled = view.canIssueCommands,
-                    pending = Command.PUMP_OFF in snap.pending,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                HeroStat("Motor", view.motorLabel, view.motorColor, Modifier.weight(1f))
+                VerticalDivider(color = MaterialTheme.colorScheme.outline)
+                HeroStat("Pump", view.pumpLabel, view.pumpColor, Modifier.weight(1f), inset = true)
+                VerticalDivider(color = MaterialTheme.colorScheme.outline)
+                HeroStat(
+                    "Updated",
+                    last?.let { formatAgo(it, now) } ?: "Never",
+                    MaterialTheme.colorScheme.onSurface,
+                    Modifier.weight(1f),
+                    inset = true,
                 )
             }
         }
 
-        // Limit switches
-        SolarCard(title = "Limit switches") {
-            LimitRow(LimitLabels.FIRST, status?.leftLimit, view.trusted)
-            RowDivider()
-            LimitRow(LimitLabels.SECOND, status?.rightLimit, view.trusted)
+        // Pump: the highlighted side is what the ESP32 reports, never what was just tapped.
+        SolarCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Water pump", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (view.trusted) "Currently ${view.pumpLabel.lowercase()}" else "Waiting for live data",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                SegmentedSwitch(
+                    options = listOf("On", "Off"),
+                    selectedIndex = if (view.trusted) (if (pumpOn) 0 else 1) else null,
+                    onSelect = { vm.send(if (it == 0) Command.PUMP_ON else Command.PUMP_OFF) },
+                    enabled = view.canIssueCommands,
+                    pendingIndex = when {
+                        Command.PUMP_ON in snap.pending -> 0
+                        Command.PUMP_OFF in snap.pending -> 1
+                        else -> null
+                    },
+                )
+            }
         }
 
-        // Connection details
-        SolarCard(title = "Connection") {
+        // Machine information
+        SolarCard(title = "Machine information") {
             InfoRow("ESP32 address", settings.host)
             RowDivider()
             InfoRow(
@@ -178,8 +186,6 @@ fun DashboardScreen(
                 if (snap.wifiConnected) "Connected" else "Not connected",
                 if (snap.wifiConnected) SolarColors.Ok else SolarColors.Danger,
             )
-            RowDivider()
-            InfoRow("Last communication", last?.let { formatAgo(it, now) } ?: "Never")
             RowDivider()
             InfoRow("Live updates", if (snap.polling) "Every ${settings.refreshIntervalMs / 1000} s" else "Paused")
         }
@@ -198,7 +204,7 @@ fun DashboardScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                recent.take(4).forEach {
+                recent.take(3).forEach {
                     RowDivider()
                     RecentLine(it, now)
                 }
@@ -208,15 +214,25 @@ fun DashboardScreen(
     }
 }
 
+/** Name and state of one limit switch, shown under its end stop in the diagram. */
 @Composable
-private fun LimitRow(label: String, active: Boolean?, trusted: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        when {
-            !trusted || active == null -> StatusChip("Unknown", SolarColors.Unknown)
-            active -> StatusChip("Active", SolarColors.Warning)
-            else -> StatusChip("Inactive", SolarColors.TextMuted)
-        }
+private fun LimitCaption(label: String, active: Boolean?, trusted: Boolean, align: Alignment.Horizontal) {
+    val (text, color) = when {
+        !trusted || active == null -> "Unknown" to SolarColors.Unknown
+        active -> "Active" to SolarColors.Warning
+        else -> "Inactive" to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(horizontalAlignment = align) {
+        Text(label.replace(" switch", ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: String, color: Color, modifier: Modifier = Modifier, inset: Boolean = false) {
+    Column(modifier.padding(start = if (inset) 14.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 
