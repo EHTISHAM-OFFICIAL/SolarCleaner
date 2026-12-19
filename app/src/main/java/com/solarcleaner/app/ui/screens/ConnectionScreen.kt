@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,7 +39,10 @@ import com.solarcleaner.app.data.remote.ApState
 import com.solarcleaner.app.domain.Esp32Defaults
 import com.solarcleaner.app.domain.LinkState
 import com.solarcleaner.app.ui.components.InfoRow
+import com.solarcleaner.app.ui.components.RowDivider
+import com.solarcleaner.app.ui.components.ScreenHeader
 import com.solarcleaner.app.ui.components.SolarCard
+import com.solarcleaner.app.ui.components.StatusChip
 import com.solarcleaner.app.ui.components.buildMachineView
 import com.solarcleaner.app.ui.formatDateTime
 import com.solarcleaner.app.ui.theme.SolarColors
@@ -67,33 +70,39 @@ fun ConnectionScreen(vm: MachineViewModel, onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.screenPadding, vertical = Spacing.md),
+            .padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text("Connection", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
-        }
+        ScreenHeader(
+            title = "Connection",
+            leading = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            trailing = { StatusChip(view.linkLabel, view.linkColor) },
+        )
 
         SolarCard(title = "Status", accent = view.linkColor) {
-            InfoRow("ESP32", view.linkLabel, view.linkColor)
             InfoRow(
                 "Phone Wi-Fi",
                 if (snap.wifiConnected) "Connected" else "Not connected",
                 if (snap.wifiConnected) SolarColors.Ok else SolarColors.Danger,
             )
+            RowDivider()
             InfoRow("Last success", snap.lastSuccessAt?.let { formatDateTime(it) } ?: "Never")
-            snap.lastError?.let { InfoRow("Last error", it, SolarColors.Danger) }
+            snap.lastError?.let {
+                RowDivider()
+                InfoRow("Last error", it, SolarColors.Danger)
+            }
             Text(
-                "A connection counts as good only while valid Solar Cleaner status keeps arriving. " +
-                    "One reply is not enough; repeated failures mark the link as lost.",
+                "The link counts as good only while valid Solar Cleaner status keeps arriving. " +
+                    "One reply is not enough: repeated failures mark the link as lost.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (snap.link == LinkState.OFFLINE) {
-                Button(onClick = vm::refresh, modifier = Modifier.fillMaxWidth().height(Spacing.minTouchTarget), shape = SolarShapes.Button) {
-                    Text("Reconnect now")
-                }
+                Button(
+                    onClick = vm::refresh,
+                    modifier = Modifier.fillMaxWidth().height(Spacing.minTouchTarget),
+                    shape = SolarShapes.Button,
+                ) { Text("Reconnect now") }
             }
         }
 
@@ -160,20 +169,22 @@ fun ConnectionScreen(vm: MachineViewModel, onBack: () -> Unit) {
                 shape = SolarShapes.Button,
             ) { Text("Open Wi-Fi settings") }
 
+            RowDivider()
             Text("Manual steps", style = MaterialTheme.typography.titleMedium)
             listOf(
                 "1. Power on the machine.",
                 "2. Open Wi-Fi settings and join \"${Esp32Defaults.SSID}\".",
                 "3. Password: ${Esp32Defaults.PASSWORD}",
-                "4. If Android says \"No internet, stay connected?\", choose Yes / Keep connection.",
+                "4. If Android says \"No internet, stay connected?\", choose Yes or Keep connection.",
                 "5. Come back here and tap Test.",
             ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(
                 "The machine's network has no internet. The app sends its requests over Wi-Fi only, " +
-                    "so Android's mobile data is not used for the machine.",
+                    "so mobile data is not used for the machine.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Spacer(Modifier.height(Spacing.sm))
     }
 }

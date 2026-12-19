@@ -4,13 +4,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -29,6 +32,8 @@ import com.solarcleaner.app.domain.AppSettings
 import com.solarcleaner.app.domain.Esp32Defaults
 import com.solarcleaner.app.domain.ThemeMode
 import com.solarcleaner.app.ui.components.InfoRow
+import com.solarcleaner.app.ui.components.RowDivider
+import com.solarcleaner.app.ui.components.ScreenHeader
 import com.solarcleaner.app.ui.components.SolarCard
 import com.solarcleaner.app.ui.theme.SolarColors
 import com.solarcleaner.app.ui.theme.Spacing
@@ -38,34 +43,44 @@ import com.solarcleaner.app.ui.viewmodel.MachineViewModel
 fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    )
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.screenPadding, vertical = Spacing.md),
+            .padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+        ScreenHeader(title = "Settings")
 
-        SolarCard(title = "ESP32 connection") {
-            Column(Modifier.clickable(onClick = onOpenConnection), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                InfoRow("IP address", settings.host)
-                Text("Tap to edit the address, test the connection, or see Wi-Fi instructions.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SolarCard(title = "Machine connection") {
+            Column(Modifier.clickable(onClick = onOpenConnection), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                InfoRow("ESP32 address", settings.host)
+                RowDivider()
+                InfoRow("Wi-Fi network", Esp32Defaults.SSID)
+                RowDivider()
+                InfoRow("Wi-Fi password", Esp32Defaults.PASSWORD)
             }
-            Text(
-                "Wi-Fi: ${Esp32Defaults.SSID} · Password: ${Esp32Defaults.PASSWORD}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            OutlinedButton(onClick = onOpenConnection, modifier = Modifier.fillMaxWidth()) {
+                Text("Edit address and test connection")
+            }
         }
 
         SolarCard(title = "Monitoring") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text("Automatic status monitoring", style = MaterialTheme.typography.bodyLarge)
-                    Text("Polls only while the app is open.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Checks the machine only while the app is open.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Switch(checked = settings.autoMonitor, onCheckedChange = { vm.setAutoMonitor(it) })
             }
+            RowDivider()
             Text("Refresh interval", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 AppSettings.INTERVAL_OPTIONS.forEach { ms ->
@@ -74,6 +89,7 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
                         onClick = { vm.setInterval(ms) },
                         enabled = settings.autoMonitor,
                         label = { Text("${ms / 1000} s") },
+                        colors = chipColors,
                     )
                 }
             }
@@ -86,6 +102,7 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
                         selected = settings.themeMode == mode,
                         onClick = { vm.setTheme(mode) },
                         label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                        colors = chipColors,
                     )
                 }
             }
@@ -99,6 +116,7 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
 
         SolarCard(title = "About") {
             InfoRow("Application", "Solar Cleaner")
+            RowDivider()
             InfoRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             Text(
                 "Works fully offline. The ESP32 firmware controls the motor, limits and safety. " +
@@ -107,6 +125,7 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Spacer(Modifier.height(Spacing.sm))
     }
 
     if (confirmClear) {

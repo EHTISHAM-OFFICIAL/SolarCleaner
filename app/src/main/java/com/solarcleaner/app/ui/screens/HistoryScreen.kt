@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +35,7 @@ import com.solarcleaner.app.data.db.EventEntity
 import com.solarcleaner.app.domain.EventFilter
 import com.solarcleaner.app.domain.EventType
 import com.solarcleaner.app.ui.components.EmptyState
-import com.solarcleaner.app.ui.components.SolarCard
+import com.solarcleaner.app.ui.components.ScreenHeader
 import com.solarcleaner.app.ui.components.StatusDot
 import com.solarcleaner.app.ui.dayKey
 import com.solarcleaner.app.ui.formatDay
@@ -49,24 +51,29 @@ fun HistoryScreen(vm: HistoryViewModel) {
     var confirmClear by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = Spacing.screenPadding, end = Spacing.sm, top = Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "History", Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground,
-            )
-            IconButton(onClick = { confirmClear = true }, enabled = !events.isNullOrEmpty()) {
-                Icon(Icons.Filled.DeleteSweep, "Clear history")
-            }
-        }
+        ScreenHeader(
+            title = "History",
+            modifier = Modifier.padding(horizontal = Spacing.screenPadding),
+            trailing = {
+                IconButton(onClick = { confirmClear = true }, enabled = !events.isNullOrEmpty()) {
+                    Icon(Icons.Filled.DeleteSweep, "Clear history")
+                }
+            },
+        )
         LazyRow(
             contentPadding = PaddingValues(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             items(EventFilter.values().toList()) { f ->
-                FilterChip(selected = f == filter, onClick = { vm.setFilter(f) }, label = { Text(f.label) })
+                FilterChip(
+                    selected = f == filter,
+                    onClick = { vm.setFilter(f) },
+                    label = { Text(f.label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                )
             }
         }
 
@@ -81,14 +88,13 @@ fun HistoryScreen(vm: HistoryViewModel) {
             else -> {
                 val grouped = list.groupBy { dayKey(it.timestamp) }
                 LazyColumn(
-                    contentPadding = PaddingValues(Spacing.screenPadding),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    contentPadding = PaddingValues(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
                 ) {
                     grouped.forEach { (_, dayEvents) ->
                         item(key = "day-${dayEvents.first().id}") {
                             Text(
                                 formatDay(dayEvents.first().timestamp),
-                                Modifier.padding(top = Spacing.sm),
+                                Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -121,17 +127,23 @@ private fun colorFor(type: EventType?): Color = when (type) {
     null -> SolarColors.Unknown
 }
 
+/** A flat row with a divider. No card per event: the list stays light and easy to scan. */
 @Composable
 private fun EventRow(e: EventEntity) {
     val type = e.eventType
-    SolarCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Column(Modifier.padding(top = 6.dp)) { StatusDot(colorFor(type)) }
+    Column {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = Spacing.md),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Column(Modifier.padding(top = 6.dp)) { StatusDot(colorFor(type), size = 9.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(type?.title ?: e.type, style = MaterialTheme.typography.titleMedium)
                 Text(e.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(formatTime(e.timestamp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
     }
 }

@@ -62,3 +62,11 @@ If sync suggests newer library versions, the versions in `gradle/libs.versions.t
 
 Build > Generate Signed App Bundle / APK > APK > create a new keystore and keep it
 safe (you need the same one for every future update).
+
+## 1.1.0 redesign
+
+- One big element: the machine hero with a live schematic. Threads turn only while the ESP32 reports the motor running, droplets fall only while it reports the pump on, end stops light only when a limit switch is active. No fresh data = dimmed and still.
+- Start and Stop are pinned above the navigation bar on Dashboard and Control; command results appear right there. Other screens get a floating Stop.
+- Flat label/value rows with dividers instead of a card around every line; History is a flat grouped list.
+- Same dark navy / cyan / green tokens as the web control panel (`ui/theme/Color.kt`).
+- Logic, database, networking and safety rules are unchanged.

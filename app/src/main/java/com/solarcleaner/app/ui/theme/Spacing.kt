@@ -16,7 +16,9 @@ object Spacing {
 }
 
 object SolarShapes {
-    val Card = RoundedCornerShape(20.dp)
+    /** The machine hero is the one big, soft shape; everything else is quieter. */
+    val Hero = RoundedCornerShape(24.dp)
+    val Card = RoundedCornerShape(16.dp)
     val Button = RoundedCornerShape(14.dp)
     val Chip = RoundedCornerShape(50)
 }
