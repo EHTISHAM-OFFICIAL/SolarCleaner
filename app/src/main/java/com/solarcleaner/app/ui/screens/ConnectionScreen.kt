@@ -86,31 +86,25 @@ fun ConnectionScreen(vm: MachineViewModel, onBack: () -> Unit) {
                 if (snap.wifiConnected) SolarColors.Ok else SolarColors.Danger,
             )
             RowDivider()
-            InfoRow("Last success", snap.lastSuccessAt?.let { formatDateTime(it) } ?: "Never")
+            InfoRow("Last Success", snap.lastSuccessAt?.let { formatDateTime(it) } ?: "Never")
             snap.lastError?.let {
                 RowDivider()
-                InfoRow("Last error", it, SolarColors.Danger)
+                InfoRow("Last Error", it, SolarColors.Danger)
             }
-            Text(
-                "The link counts as good only while valid Solar Cleaner status keeps arriving. " +
-                    "One reply is not enough: repeated failures mark the link as lost.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             if (snap.link == LinkState.OFFLINE) {
                 Button(
                     onClick = vm::refresh,
                     modifier = Modifier.fillMaxWidth().height(Spacing.minTouchTarget),
                     shape = SolarShapes.Button,
-                ) { Text("Reconnect now") }
+                ) { Text("Reconnect Now") }
             }
         }
 
-        SolarCard(title = "ESP32 address") {
+        SolarCard(title = "ESP32 Address") {
             OutlinedTextField(
                 value = hostText,
                 onValueChange = { hostText = it; hostError = null; saved = false },
-                label = { Text("IP address") },
+                label = { Text("IP Address") },
                 singleLine = true,
                 isError = hostError != null,
                 supportingText = { Text(hostError ?: "Default: ${Esp32Defaults.HOST}") },
@@ -146,18 +140,18 @@ fun ConnectionScreen(vm: MachineViewModel, onBack: () -> Unit) {
             }
         }
 
-        SolarCard(title = "Join the machine's Wi-Fi") {
+        SolarCard(title = "Join Machine Wi-Fi") {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 Button(
                     onClick = vm::connectToAccessPoint,
                     enabled = ap != ApState.REQUESTING,
                     modifier = Modifier.fillMaxWidth().height(Spacing.minTouchTarget),
                     shape = SolarShapes.Button,
-                ) { Text(if (ap == ApState.REQUESTING) "Waiting for Android…" else "Connect to ${Esp32Defaults.SSID}") }
+                ) { Text(if (ap == ApState.REQUESTING) "Waiting for Android…" else "Connect Automatically") }
                 when (ap) {
                     ApState.CONNECTED -> Text("Joined ${Esp32Defaults.SSID} for this app.", color = SolarColors.Ok)
                     ApState.FAILED -> Text(
-                        "Android could not join the network. Make sure the machine is powered, then try again or join manually in Wi-Fi settings.",
+                        "Could not join. Check that the machine is on, then try again.",
                         color = SolarColors.Danger,
                     )
                     else -> Unit
@@ -167,23 +161,15 @@ fun ConnectionScreen(vm: MachineViewModel, onBack: () -> Unit) {
                 onClick = { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 modifier = Modifier.fillMaxWidth().height(Spacing.minTouchTarget),
                 shape = SolarShapes.Button,
-            ) { Text("Open Wi-Fi settings") }
+            ) { Text("Open Wi-Fi Settings") }
 
             RowDivider()
-            Text("Manual steps", style = MaterialTheme.typography.titleMedium)
+            Text("Manual Steps", style = MaterialTheme.typography.titleMedium)
             listOf(
-                "1. Power on the machine.",
-                "2. Open Wi-Fi settings and join \"${Esp32Defaults.SSID}\".",
-                "3. Password: ${Esp32Defaults.PASSWORD}",
-                "4. If Android says \"No internet, stay connected?\", choose Yes or Keep connection.",
-                "5. Come back here and tap Test.",
+                "1. Join \"${Esp32Defaults.SSID}\" in Wi-Fi settings.",
+                "2. Password: ${Esp32Defaults.PASSWORD}",
+                "3. If asked, keep the connection without internet.",
             ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(
-                "The machine's network has no internet. The app sends its requests over Wi-Fi only, " +
-                    "so mobile data is not used for the machine.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         Spacer(Modifier.height(Spacing.sm))
     }

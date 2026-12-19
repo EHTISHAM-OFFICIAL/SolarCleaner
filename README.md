@@ -71,6 +71,14 @@ safe (you need the same one for every future update).
 - Same dark navy / cyan / green tokens as the web control panel (`ui/theme/Color.kt`).
 - Logic, database, networking and safety rules are unchanged.
 
+## 1.3.0 - simple and polished
+
+- Dashboard cut to three blocks: machine, water pump, recent activity.
+- New full-width water pump switch: On is cyan, Off is neutral, with a spinner while a command waits for the ESP32.
+- Title Case for titles, buttons and labels across every screen.
+- Shorter text on Control, Settings and Connection, with no long paragraphs.
+- Behaviour and safety logic are unchanged.
+
 ## 1.2.0 cleaner dashboard
 
 - The hero now carries all machine state: status, live diagram (limit-switch name and state under each end stop), Motor / Pump / Updated stats. The separate Limit switches card is gone.

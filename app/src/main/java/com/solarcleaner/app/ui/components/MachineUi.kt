@@ -14,9 +14,9 @@ import com.solarcleaner.app.ui.theme.SolarColors
  * so the app shows the API names. Change these two strings once the mapping is known.
  */
 object LimitLabels {
-    const val FIRST = "Left limit switch"
+    const val FIRST = "Left Limit"
     const val FIRST_API = "leftLimit"
-    const val SECOND = "Right limit switch"
+    const val SECOND = "Right Limit"
     const val SECOND_API = "rightLimit"
 }
 
@@ -69,10 +69,10 @@ fun buildMachineView(s: MachineSnapshot, now: Long, intervalMs: Long): MachineVi
 
     val banner = when {
         s.link == LinkState.OFFLINE ->
-            "Communication lost. Machine state is UNKNOWN. A failed request does not mean the motor stopped."
-        freshness == Freshness.STALE -> "No recent update. Values shown may be outdated."
+            "Connection lost. Machine state is unknown, so do not assume the motor has stopped."
+        freshness == Freshness.STALE -> "No recent update. Waiting for fresh data."
         st == null && s.link != LinkState.OFFLINE -> null
-        st != null && !st.connected -> "ESP32 reports the machine side as not connected."
+        st != null && !st.connected -> "The ESP32 reports its machine side as not connected."
         else -> null
     }
 

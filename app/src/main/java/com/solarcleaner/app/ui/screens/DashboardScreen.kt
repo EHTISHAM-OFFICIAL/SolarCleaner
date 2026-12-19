@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,14 +37,13 @@ import com.solarcleaner.app.domain.Command
 import com.solarcleaner.app.domain.EventType
 import com.solarcleaner.app.domain.Freshness
 import com.solarcleaner.app.domain.LinkState
-import com.solarcleaner.app.ui.components.InfoRow
 import com.solarcleaner.app.ui.components.LimitLabels
 import com.solarcleaner.app.ui.components.LogoMark
 import com.solarcleaner.app.ui.components.MachineSchematic
 import com.solarcleaner.app.ui.components.NoticeCard
 import com.solarcleaner.app.ui.components.RowDivider
 import com.solarcleaner.app.ui.components.ScreenHeader
-import com.solarcleaner.app.ui.components.SegmentedSwitch
+import com.solarcleaner.app.ui.components.PumpSwitch
 import com.solarcleaner.app.ui.components.SolarCard
 import com.solarcleaner.app.ui.components.StatusChip
 import com.solarcleaner.app.ui.components.StatusDot
@@ -55,8 +55,8 @@ import com.solarcleaner.app.ui.theme.Spacing
 import com.solarcleaner.app.ui.viewmodel.MachineViewModel
 
 /**
- * Dashboard order: header, machine hero (state, live diagram, limit switches, motor, pump,
- * last update), water pump switch, machine information, recent activity.
+ * Dashboard: header, machine hero (state, live diagram, limit switches, motor, last update),
+ * water pump switch, recent activity.
  * Start and Stop are pinned in the dock below (see ControlDock), not repeated here.
  */
 @Composable
@@ -69,7 +69,6 @@ fun DashboardScreen(
     val snap by vm.snapshot.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
-    val count by vm.commandCount.collectAsStateWithLifecycle()
     val recent by vm.recent.collectAsStateWithLifecycle()
     val view = buildMachineView(snap, now, settings.refreshIntervalMs)
     val status = snap.status
@@ -112,7 +111,7 @@ fun DashboardScreen(
             }
             Text(
                 view.machineLabel,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 48.sp),
                 fontWeight = FontWeight.Bold,
                 color = view.machineColor,
             )
@@ -140,8 +139,6 @@ fun DashboardScreen(
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 HeroStat("Motor", view.motorLabel, view.motorColor, Modifier.weight(1f))
                 VerticalDivider(color = MaterialTheme.colorScheme.outline)
-                HeroStat("Pump", view.pumpLabel, view.pumpColor, Modifier.weight(1f), inset = true)
-                VerticalDivider(color = MaterialTheme.colorScheme.outline)
                 HeroStat(
                     "Updated",
                     last?.let { formatAgo(it, now) } ?: "Never",
@@ -156,57 +153,43 @@ fun DashboardScreen(
         SolarCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Water pump", style = MaterialTheme.typography.titleMedium)
+                    Text("Water Pump", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (view.trusted) "Currently ${view.pumpLabel.lowercase()}" else "Waiting for live data",
+                        if (view.trusted) (if (pumpOn) "Currently on" else "Currently off") else "Waiting for live data",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                SegmentedSwitch(
-                    options = listOf("On", "Off"),
-                    selectedIndex = if (view.trusted) (if (pumpOn) 0 else 1) else null,
-                    onSelect = { vm.send(if (it == 0) Command.PUMP_ON else Command.PUMP_OFF) },
+                PumpSwitch(
+                    pumpOn = pumpOn,
+                    trusted = view.trusted,
                     enabled = view.canIssueCommands,
                     pendingIndex = when {
                         Command.PUMP_ON in snap.pending -> 0
                         Command.PUMP_OFF in snap.pending -> 1
                         else -> null
                     },
+                    onSelect = { vm.send(if (it == 0) Command.PUMP_ON else Command.PUMP_OFF) },
+                    modifier = Modifier.width(156.dp),
                 )
             }
         }
 
-        // Machine information
-        SolarCard(title = "Machine information") {
-            InfoRow("ESP32 address", settings.host)
-            RowDivider()
-            InfoRow(
-                "Phone Wi-Fi",
-                if (snap.wifiConnected) "Connected" else "Not connected",
-                if (snap.wifiConnected) SolarColors.Ok else SolarColors.Danger,
-            )
-            RowDivider()
-            InfoRow("Live updates", if (snap.polling) "Every ${settings.refreshIntervalMs / 1000} s" else "Paused")
-        }
-
         // Recent activity
         SolarCard(
-            title = "Recent activity",
-            trailing = { TextButton(onClick = onOpenHistory) { Text("View all") } },
+            title = "Recent Activity",
+            trailing = { TextButton(onClick = onOpenHistory) { Text("View All") } },
         ) {
-            InfoRow("Commands recorded", count.toString())
             if (recent.isEmpty()) {
-                RowDivider()
                 Text(
-                    "Nothing recorded yet. Commands and connection changes appear here as they happen.",
+                    "No activity yet",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                recent.take(3).forEach {
-                    RowDivider()
-                    RecentLine(it, now)
+                recent.take(3).forEachIndexed { i, e ->
+                    if (i > 0) RowDivider()
+                    RecentLine(e, now)
                 }
             }
         }

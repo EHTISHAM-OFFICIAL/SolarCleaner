@@ -52,7 +52,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             color = SolarColors.TextPrimary,
         )
         Text(
-            "ESP32 CONTROL",
+            "ESP32 Control",
             modifier = Modifier.alpha(appear.value),
             style = MaterialTheme.typography.labelMedium,
             color = SolarColors.Cyan,

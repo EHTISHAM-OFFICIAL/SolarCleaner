@@ -56,7 +56,7 @@ fun HistoryScreen(vm: HistoryViewModel) {
             modifier = Modifier.padding(horizontal = Spacing.screenPadding),
             trailing = {
                 IconButton(onClick = { confirmClear = true }, enabled = !events.isNullOrEmpty()) {
-                    Icon(Icons.Filled.DeleteSweep, "Clear history")
+                    Icon(Icons.Filled.DeleteSweep, "Clear History")
                 }
             },
         )
@@ -109,7 +109,7 @@ fun HistoryScreen(vm: HistoryViewModel) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear history?") },
+            title = { Text("Clear History?") },
             text = { Text("All recorded events will be permanently deleted from this phone.") },
             confirmButton = {
                 TextButton(onClick = { vm.clear(); confirmClear = false }) { Text("Clear", color = SolarColors.Danger) }

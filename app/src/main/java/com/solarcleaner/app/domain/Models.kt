@@ -24,8 +24,8 @@ data class AppSettings(
 enum class Command(val path: String, val label: String, val eventType: EventType) {
     MOTOR_START("/api/motor/start", "Start", EventType.MOTOR_START),
     MOTOR_STOP("/api/motor/stop", "Stop", EventType.MOTOR_STOP),
-    PUMP_ON("/api/pump/on", "Pump ON", EventType.PUMP_ON),
-    PUMP_OFF("/api/pump/off", "Pump OFF", EventType.PUMP_OFF),
+    PUMP_ON("/api/pump/on", "Pump On", EventType.PUMP_ON),
+    PUMP_OFF("/api/pump/off", "Pump Off", EventType.PUMP_OFF),
 }
 
 /** Exactly the fields of GET /api/status. Nothing is invented. */
@@ -65,15 +65,15 @@ data class MachineSnapshot(
 )
 
 enum class EventType(val title: String) {
-    MOTOR_START("Start command"),
-    MOTOR_STOP("Stop command"),
-    PUMP_ON("Pump ON"),
-    PUMP_OFF("Pump OFF"),
+    MOTOR_START("Start Command"),
+    MOTOR_STOP("Stop Command"),
+    PUMP_ON("Pump On"),
+    PUMP_OFF("Pump Off"),
     CONNECTED("Connected"),
     DISCONNECTED("Disconnected"),
-    COMMUNICATION_ERROR("Communication error"),
-    COMMAND_FAILED("Command failed"),
-    MACHINE_STATE("Machine state change");
+    COMMUNICATION_ERROR("Communication Error"),
+    COMMAND_FAILED("Command Failed"),
+    MACHINE_STATE("Machine State Change");
 
     companion object {
         val COMMANDS = setOf(MOTOR_START, MOTOR_STOP, PUMP_ON, PUMP_OFF)

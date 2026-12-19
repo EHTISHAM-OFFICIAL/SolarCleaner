@@ -190,7 +190,7 @@ class MachineRepository(
                             pending = it.pending - command,
                             feedback = CommandFeedback(
                                 command, FeedbackLevel.SUCCESS,
-                                "ESP32 confirmed: ${command.label}. Checking machine status…", now,
+                                "${command.label} confirmed.", now,
                             ),
                         )
                     }
@@ -200,15 +200,15 @@ class MachineRepository(
                     val msg = e.message ?: "Command failed."
                     log(EventType.COMMAND_FAILED, "${command.label} not confirmed: $msg")
                     val extra = if (command == Command.MOTOR_STOP) {
-                        " The machine may still be running. Use the physical emergency stop if needed."
+                        " The machine may still be running. Use the emergency stop."
                     } else {
-                        " The machine state is unknown."
+                        " Machine state is unknown."
                     }
                     _state.update {
                         it.copy(
                             pending = it.pending - command,
                             feedback = CommandFeedback(
-                                command, FeedbackLevel.ERROR, "${command.label} NOT confirmed. $msg$extra", now,
+                                command, FeedbackLevel.ERROR, "${command.label} not confirmed. $msg$extra", now,
                             ),
                         )
                     }

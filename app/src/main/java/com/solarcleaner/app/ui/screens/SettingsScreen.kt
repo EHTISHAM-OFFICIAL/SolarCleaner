@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.solarcleaner.app.BuildConfig
 import com.solarcleaner.app.domain.AppSettings
-import com.solarcleaner.app.domain.Esp32Defaults
 import com.solarcleaner.app.domain.ThemeMode
 import com.solarcleaner.app.ui.components.InfoRow
 import com.solarcleaner.app.ui.components.RowDivider
@@ -55,25 +54,21 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
     ) {
         ScreenHeader(title = "Settings")
 
-        SolarCard(title = "Machine connection") {
-            Column(Modifier.clickable(onClick = onOpenConnection), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                InfoRow("ESP32 address", settings.host)
-                RowDivider()
-                InfoRow("Wi-Fi network", Esp32Defaults.SSID)
-                RowDivider()
-                InfoRow("Wi-Fi password", Esp32Defaults.PASSWORD)
+        SolarCard(title = "Connection") {
+            Column(Modifier.clickable(onClick = onOpenConnection)) {
+                InfoRow("ESP32 Address", settings.host)
             }
             OutlinedButton(onClick = onOpenConnection, modifier = Modifier.fillMaxWidth()) {
-                Text("Edit address and test connection")
+                Text("Edit Connection")
             }
         }
 
         SolarCard(title = "Monitoring") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
-                    Text("Automatic status monitoring", style = MaterialTheme.typography.bodyLarge)
+                    Text("Automatic Status Monitoring", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Checks the machine only while the app is open.",
+                        "Only while the app is open",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -81,7 +76,7 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
                 Switch(checked = settings.autoMonitor, onCheckedChange = { vm.setAutoMonitor(it) })
             }
             RowDivider()
-            Text("Refresh interval", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Refresh Interval", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 AppSettings.INTERVAL_OPTIONS.forEach { ms ->
                     FilterChip(
@@ -110,17 +105,14 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
 
         SolarCard(title = "Data") {
             OutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Clear operation history", color = SolarColors.Danger)
+                Text("Clear History", color = SolarColors.Danger)
             }
         }
 
         SolarCard(title = "About") {
-            InfoRow("Application", "Solar Cleaner")
-            RowDivider()
             InfoRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             Text(
-                "Works fully offline. The ESP32 firmware controls the motor, limits and safety. " +
-                    "This app sends commands and shows what the ESP32 reports. It is not an emergency stop.",
+                "Not an emergency stop. Keep the physical stop within reach.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -131,7 +123,7 @@ fun SettingsScreen(vm: MachineViewModel, onOpenConnection: () -> Unit) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear history?") },
+            title = { Text("Clear History?") },
             text = { Text("All recorded events will be permanently deleted from this phone.") },
             confirmButton = {
                 TextButton(onClick = { vm.clearHistory(); confirmClear = false }) { Text("Clear", color = SolarColors.Danger) }

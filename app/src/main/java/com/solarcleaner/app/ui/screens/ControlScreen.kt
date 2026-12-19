@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Opacity
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.solarcleaner.app.domain.Command
 import com.solarcleaner.app.domain.LinkState
-import com.solarcleaner.app.ui.components.CommandButton
 import com.solarcleaner.app.ui.components.InfoRow
 import com.solarcleaner.app.ui.components.NoticeCard
+import com.solarcleaner.app.ui.components.PumpSwitch
 import com.solarcleaner.app.ui.components.RowDivider
 import com.solarcleaner.app.ui.components.ScreenHeader
 import com.solarcleaner.app.ui.components.SolarCard
@@ -48,6 +45,7 @@ fun ControlScreen(vm: MachineViewModel) {
     val now by vm.now.collectAsStateWithLifecycle()
     val recent by vm.recent.collectAsStateWithLifecycle()
     val view = buildMachineView(snap, now, settings.refreshIntervalMs)
+    val pumpOn = view.trusted && snap.status?.pump == true
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -63,58 +61,42 @@ fun ControlScreen(vm: MachineViewModel) {
             NoticeCard(it, if (snap.link == LinkState.OFFLINE) SolarColors.Danger else SolarColors.Warning)
         }
 
-        SolarCard(title = "Cleaning", trailing = { StatusChip(view.machineLabel, view.machineColor) }) {
+        SolarCard(title = "Motor", trailing = { StatusChip(view.machineLabel, view.machineColor) }) {
             InfoRow("Motor", view.motorLabel, view.motorColor)
             RowDivider()
-            InfoRow("Last update", snap.lastSuccessAt?.let { formatAgo(it, now) } ?: "Never")
-            RowDivider()
+            InfoRow("Updated", snap.lastSuccessAt?.let { formatAgo(it, now) } ?: "Never")
             Text(
-                "Use Start and Stop below. Stop is always available and counts as done only after the ESP32 confirms it. " +
-                    "Keep the physical emergency stop within reach.",
+                if (view.canIssueCommands) "Use Start and Stop below."
+                else "Start is available once live data arrives.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (view.canIssueCommands) MaterialTheme.colorScheme.onSurfaceVariant else SolarColors.Warning,
             )
-            if (!view.canIssueCommands) {
-                Text(
-                    "Start is disabled until live, recent data arrives from the ESP32.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SolarColors.Warning,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
         }
 
-        SolarCard(title = "Water pump", trailing = { StatusChip(view.pumpLabel, view.pumpColor) }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                CommandButton(
-                    "Pump on", Icons.Filled.WaterDrop, SolarColors.Cyan,
-                    onClick = { vm.send(Command.PUMP_ON) },
-                    modifier = Modifier.weight(1f),
-                    enabled = view.canIssueCommands,
-                    pending = Command.PUMP_ON in snap.pending,
-                    prominent = true,
-                )
-                CommandButton(
-                    "Pump off", Icons.Filled.Opacity, MaterialTheme.colorScheme.surfaceVariant,
-                    onClick = { vm.send(Command.PUMP_OFF) },
-                    modifier = Modifier.weight(1f),
-                    enabled = view.canIssueCommands,
-                    pending = Command.PUMP_OFF in snap.pending,
-                    prominent = true,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+        SolarCard(title = "Water Pump", trailing = { StatusChip(view.pumpLabel, view.pumpColor) }) {
+            PumpSwitch(
+                pumpOn = pumpOn,
+                trusted = view.trusted,
+                enabled = view.canIssueCommands,
+                pendingIndex = when {
+                    Command.PUMP_ON in snap.pending -> 0
+                    Command.PUMP_OFF in snap.pending -> 1
+                    else -> null
+                },
+                onSelect = { vm.send(if (it == 0) Command.PUMP_ON else Command.PUMP_OFF) },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
-        SolarCard(title = "Recent commands and events") {
+        SolarCard(title = "Recent Activity") {
             if (recent.isEmpty()) {
                 Text(
-                    "Nothing recorded yet.",
+                    "No activity yet",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                recent.forEachIndexed { i, e ->
+                recent.take(4).forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
