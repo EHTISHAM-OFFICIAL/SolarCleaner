@@ -38,7 +38,6 @@ import androidx.navigation.compose.rememberNavController
 import com.solarcleaner.app.domain.Command
 import com.solarcleaner.app.ui.components.ControlDock
 import com.solarcleaner.app.ui.components.FeedbackBanner
-import com.solarcleaner.app.ui.components.StopFab
 import com.solarcleaner.app.ui.components.buildMachineView
 import com.solarcleaner.app.ui.screens.ConnectionScreen
 import com.solarcleaner.app.ui.screens.ControlScreen
@@ -92,7 +91,6 @@ private fun MainScaffold(factory: AppViewModelFactory) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = { if (!showDock) FabHost(machineVm) },
         bottomBar = {
             Column {
                 if (showDock) DockHost(machineVm) else FeedbackHost(machineVm)
@@ -153,17 +151,7 @@ private fun DockHost(vm: MachineViewModel) {
     )
 }
 
-/** Floating Stop for History, Connection and Settings. */
-@Composable
-private fun FabHost(vm: MachineViewModel) {
-    val snap by vm.snapshot.collectAsStateWithLifecycle()
-    StopFab(
-        onClick = { vm.send(Command.MOTOR_STOP) },
-        pending = Command.MOTOR_STOP in snap.pending,
-    )
-}
-
-/** Shows the result of a command issued from the floating Stop, since there is no dock here. */
+/** Keeps the last Stop/Start result visible after leaving the dock screens until it is dismissed. */
 @Composable
 private fun FeedbackHost(vm: MachineViewModel) {
     val snap by vm.snapshot.collectAsStateWithLifecycle()

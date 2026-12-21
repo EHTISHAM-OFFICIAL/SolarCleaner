@@ -14,8 +14,8 @@ android {
         applicationId = "com.solarcleaner.app"
         minSdk = 26          // Android 8.0+ covers >95% of active phones
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
     }
 
     buildTypes {

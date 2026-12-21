@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,14 +16,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +48,7 @@ import com.solarcleaner.app.ui.components.RowDivider
 import com.solarcleaner.app.ui.components.ScreenHeader
 import com.solarcleaner.app.ui.components.PumpSwitch
 import com.solarcleaner.app.ui.components.SolarCard
+import com.solarcleaner.app.ui.components.StatTile
 import com.solarcleaner.app.ui.components.StatusChip
 import com.solarcleaner.app.ui.components.StatusDot
 import com.solarcleaner.app.ui.components.buildMachineView
@@ -80,14 +84,19 @@ fun DashboardScreen(
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenHeader(
             title = "Solar Cleaner",
             leading = { LogoMark(32.dp) },
             trailing = {
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Filled.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.clickable(onClick = onOpenConnection)) {
+                        StatusChip(view.linkLabel, view.linkColor, pulse = view.freshness == Freshness.LIVE)
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             },
         )
@@ -98,20 +107,14 @@ fun DashboardScreen(
 
         // Hero: the one big element. Everything on it is real ESP32 telemetry.
         SolarCard(shape = SolarShapes.Hero, accent = view.machineColor.takeIf { view.trusted }) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Machine",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Box(Modifier.clickable(onClick = onOpenConnection)) {
-                    StatusChip(view.linkLabel, view.linkColor, pulse = view.freshness == Freshness.LIVE)
-                }
-            }
+            Text(
+                "Machine Status",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 view.machineLabel,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 48.sp),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 40.sp, lineHeight = 44.sp),
                 fontWeight = FontWeight.Bold,
                 color = view.machineColor,
             )
@@ -131,22 +134,24 @@ fun DashboardScreen(
                     )
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 LimitCaption(LimitLabels.FIRST, status?.leftLimit, view.trusted, Alignment.Start)
                 LimitCaption(LimitLabels.SECOND, status?.rightLimit, view.trusted, Alignment.End)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                HeroStat("Motor", view.motorLabel, view.motorColor, Modifier.weight(1f))
-                VerticalDivider(color = MaterialTheme.colorScheme.outline)
-                HeroStat(
-                    "Updated",
-                    last?.let { formatAgo(it, now) } ?: "Never",
-                    MaterialTheme.colorScheme.onSurface,
-                    Modifier.weight(1f),
-                    inset = true,
-                )
-            }
+        }
+
+        // Three quick facts, side by side.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("Motor", view.motorLabel, Icons.Filled.Bolt, view.motorColor, Modifier.weight(1f).fillMaxHeight())
+            StatTile("Pump", view.pumpLabel, Icons.Filled.WaterDrop, view.pumpColor, Modifier.weight(1f).fillMaxHeight())
+            StatTile(
+                "Updated",
+                last?.let { formatAgo(it, now) } ?: "Never",
+                Icons.Filled.Schedule,
+                MaterialTheme.colorScheme.primary,
+                Modifier.weight(1f).fillMaxHeight(),
+            )
         }
 
         // Pump: the highlighted side is what the ESP32 reports, never what was just tapped.
@@ -155,7 +160,7 @@ fun DashboardScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Water Pump", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (view.trusted) (if (pumpOn) "Currently on" else "Currently off") else "Waiting for live data",
+                        if (view.trusted) "Tap to switch" else "Waiting for live data",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -208,14 +213,6 @@ private fun LimitCaption(label: String, active: Boolean?, trusted: Boolean, alig
     Column(horizontalAlignment = align) {
         Text(label.replace(" switch", ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text, style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun HeroStat(label: String, value: String, color: Color, modifier: Modifier = Modifier, inset: Boolean = false) {
-    Column(modifier.padding(start = if (inset) 14.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 

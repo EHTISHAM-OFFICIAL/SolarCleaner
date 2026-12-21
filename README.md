@@ -71,6 +71,11 @@ safe (you need the same one for every future update).
 - Same dark navy / cyan / green tokens as the web control panel (`ui/theme/Color.kt`).
 - Logic, database, networking and safety rules are unchanged.
 
+## 1.4.0 - dashboard and Stop button
+
+- The floating Stop button no longer appears on History, Settings and Connection. Start and Stop stay pinned on Dashboard and Control.
+- Dashboard rebuilt: header with link status, one machine status card, three quick tiles (Motor, Pump, Updated), water pump switch, recent activity.
+
 ## 1.3.0 - simple and polished
 
 - Dashboard cut to three blocks: machine, water pump, recent activity.

@@ -96,17 +96,3 @@ fun ControlDock(
         }
     }
 }
-
-/** Floating Stop for screens that do not show the dock (History, Connection, Settings). */
-@Composable
-fun StopFab(onClick: () -> Unit, pending: Boolean) {
-    ExtendedFloatingActionButton(
-        onClick = { if (!pending) onClick() },
-        containerColor = SolarColors.DangerStrong,
-        contentColor = Color.White,
-    ) {
-        Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(if (pending) "Stopping…" else "Stop", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    }
-}
